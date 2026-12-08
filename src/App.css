@@ -21,10 +21,12 @@
   font-weight: 600;
 }
 
-h1 {
+.intro h1 {
+  color: inherit;
   font-family: Georgia, serif;
   font-size: clamp(30px, 5vw, 58px);
   font-weight: 400;
+  line-height: 1.1;
   margin: 12px 0;
 }
 
@@ -33,11 +35,20 @@ h1 {
   font-size: 17px;
 }
 
+
 .piano-scene {
-  flex: 1;
+  flex: 1 0 clamp(410px, 64svh, 720px);
   width: 100%;
-  min-height: 320px;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 48%, #272842 0%, #17182c 42%, #0e0f1f 73%);
 }
+
+@media (max-width: 600px) {
+  .piano-scene {
+    flex-basis: clamp(360px, 57svh, 520px);
+  }
+}
+
 
 .footer {
   padding: 20px;
