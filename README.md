@@ -17,7 +17,11 @@ npm run lint
 npm run build
 ```
 
-Vite's `BASE_URL` is used for soundtrack files so the same build works from a GitHub Pages subpath when `base` is set in `vite.config.js` or by the deployment environment.
+## GitHub Pages
+
+Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The deployment workflow builds the project and publishes `dist` on pushes to `main`. Vite sets the `/3DWebsite/` base for the build, including the piano model and soundtrack URLs.
+
+After a local build, run `npm run preview` and open the `/3DWebsite/` URL printed by Vite.
 
 ## Vite notes
 
