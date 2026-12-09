@@ -1,9 +1,14 @@
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useGLTF, Center } from '@react-three/drei'
+import MemoryKeys from './MemoryKeys'
 
-export default function Piano() {
+export default function Piano({ onReady, onSelect, strike, reducedMotion }) {
   const { scene } = useGLTF('/models/grand-piano.glb')
+
+  useEffect(() => {
+    onReady(true)
+  }, [onReady])
 
   const piano = useMemo(() => {
     const clonedScene = scene.clone(true)
@@ -41,6 +46,7 @@ export default function Piano() {
   return (
     <Center>
       <primitive object={piano} />
+      <MemoryKeys onSelect={onSelect} strike={strike} reducedMotion={reducedMotion} />
     </Center>
   )
 }

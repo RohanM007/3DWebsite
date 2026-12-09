@@ -1,5 +1,8 @@
 
 .app {
+  --ivory: #ffefd5;
+  --gold: #efc05a;
+  --lavender: #c2c3ed;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -36,22 +39,214 @@
 }
 
 
+.story-stage {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+}
+
 .piano-scene {
-  flex: 1 0 clamp(410px, 64svh, 720px);
   width: 100%;
+  height: clamp(390px, 59svh, 680px);
   position: relative;
   background: radial-gradient(ellipse at 50% 48%, #272842 0%, #17182c 42%, #0e0f1f 73%);
 }
 
-@media (max-width: 600px) {
-  .piano-scene {
-    flex-basis: clamp(360px, 57svh, 520px);
+.piano-scene[data-reveal='true'] {
+  background: radial-gradient(ellipse at 50% 45%, #3a2639 0%, #1c132d 39%, #0e0f1f 73%);
+}
+
+.scene-message,
+.scene-loading {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: var(--lavender);
+  padding: 0.8rem;
+}
+
+.piano-scene:has(.scene-message) .scene-loading {
+  display: none;
+}
+
+.scene-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.scene-loading {
+  white-space: nowrap;
+  border: 1px solid #efc05a55;
+  border-radius: 0.7rem;
+  background: #0e0f1f;
+}
+
+.story-controls {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 0.2rem 1rem 1.8rem;
+}
+
+.story-progress,
+.card-progress {
+  color: var(--gold);
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+}
+
+.story-instruction {
+  color: var(--lavender);
+  font-size: 0.82rem;
+}
+
+.memory-buttons,
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.app button {
+  color: var(--ivory);
+  background: #1c1933;
+  border: 1px solid #efc05a66;
+  border-radius: 0.6rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  font: inherit;
+  font-size: 0.83rem;
+  cursor: pointer;
+  transition: background 160ms, border-color 160ms;
+}
+
+.app button:hover,
+.app button[aria-expanded='true'] {
+  background: #250a4c;
+  border-color: var(--gold);
+}
+
+.app button:focus-visible,
+.story-card h2:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.memory-buttons span {
+  color: var(--lavender);
+}
+
+.memory-buttons [data-discovered='true'] span {
+  color: var(--gold);
+}
+
+.app .gold-button {
+  color: #211629;
+  background: #f4d38b;
+  border-color: #ffe5af;
+  font-weight: 600;
+}
+
+.app .gold-button:hover {
+  background: var(--ivory);
+}
+
+.story-card {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(35rem, calc(100% - 2rem));
+  justify-self: center;
+  margin: -1.1rem 0 1rem;
+  border: 1px solid #efc05a70;
+  border-radius: 1rem;
+  padding: 1.1rem 1.25rem;
+  background: linear-gradient(145deg, #181730f5, #250a4cf2);
+  box-shadow: 0 12px 38px #08061090, inset 0 1px #c2c3ed20;
+  animation: story-arrive 420ms ease-out both;
+}
+
+.story-card h2 {
+  margin: 0.35rem 0 0.6rem;
+  color: var(--ivory);
+  font: 400 clamp(1.45rem, 3vw, 2rem)/1.15 Georgia, serif;
+}
+
+.story-card p {
+  color: var(--lavender);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.story-card .card-progress {
+  color: var(--gold);
+  margin-top: 0.8rem;
+  font-size: 0.75rem;
+}
+
+.card-note {
+  color: var(--gold);
+  font-size: 1.35rem;
+}
+
+.story-card > button:not(.card-close),
+.letter-actions {
+  margin-top: 1rem;
+}
+
+.app .card-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.story-card--letter h2 {
+  animation: story-arrive 550ms 160ms ease-out both;
+}
+
+@keyframes story-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (min-width: 935px) {
+  .piano-scene,
+  .story-card {
+    grid-area: 1 / 1;
+  }
+
+  .story-card {
+    width: min(18.5rem, 32%);
+    justify-self: end;
+    align-self: end;
+    margin: 0 1.15rem 0.75rem 0;
   }
 }
 
+@media (max-width: 600px) {
+  .piano-scene {
+    height: clamp(310px, 49svh, 430px);
+  }
 
-.footer {
-  padding: 20px;
-  color: #c2c3ed;
-  font-size: 13px;
+  .memory-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 26rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app button,
+  .story-card,
+  .story-card--letter h2 {
+    animation: none;
+    transition: none;
+  }
 }
