@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useCursor } from '@react-three/drei'
 import { memories } from '../memories'
-import { SparkBurst } from './PianoMagic'
+import KeyMagic from './KeyMagic'
 
 // The keyboard is part of piano_body_mt. These coordinates match the exposed
 // front section of the white keys, ahead of the black keys in the GLB.
@@ -66,7 +66,7 @@ export default function MemoryKeys({ onSelect, strike, reducedMotion }) {
         />
       ))}
       {selected && !reducedMotion && (
-        <SparkBurst key={strike.sequence} position={[selected.keyX, keyTop + 0.05, keyFront]} />
+        <KeyMagic key={strike.sequence} position={[selected.keyX, keyTop + 0.05, keyFront]} />
       )}
     </>
   )

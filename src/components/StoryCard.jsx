@@ -1,6 +1,30 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { keepsakeRevealDuration } from '../magicTiming'
 
-export default function StoryCard({ memory, progress, total, chapter, onClose, onLetter, onAnswer, onReplay }) {
+function MusicBoxMessage({ onLetter, reducedMotion }) {
+  const [arrived, setArrived] = useState(false)
+
+  useEffect(() => {
+    if (reducedMotion) return
+    const timer = window.setTimeout(() => setArrived(true), keepsakeRevealDuration)
+    return () => window.clearTimeout(timer)
+  }, [reducedMotion])
+
+  const ready = arrived || reducedMotion
+
+  return (
+    <>
+      <p className="keepsake-message" aria-live="polite">
+        {ready && <span>Inside this little melody, there was one last thing I wanted to tell you.</span>}
+      </p>
+      <button className={ready ? 'gold-button' : 'skip-reveal'} onClick={onLetter}>
+        {ready ? 'Open the Letter' : 'Skip to the Letter'}
+      </button>
+    </>
+  )
+}
+
+export default function StoryCard({ memory, progress, total, chapter, reducedMotion, onClose, onLetter, onAnswer, onReplay }) {
   const heading = useRef(null)
   const panel = useRef(null)
   const card = memory?.id ?? chapter
@@ -10,7 +34,7 @@ export default function StoryCard({ memory, progress, total, chapter, onClose, o
     panel.current?.scrollIntoView({ block: 'nearest' })
   }, [card])
 
-  if (chapter === 'piano' && !memory) return null
+  if (chapter === 'welcome' || (chapter === 'piano' && !memory)) return null
 
   const titles = {
     box: 'The Music Box',
@@ -23,7 +47,7 @@ export default function StoryCard({ memory, progress, total, chapter, onClose, o
     <section
       key={card}
       ref={panel}
-      className={`story-card story-card--${chapter}`}
+      className={`story-card story-card--${memory ? 'memory' : chapter}`}
       aria-labelledby="story-card-title"
       onKeyDown={(event) => {
         if (memory && event.key === 'Escape') onClose()
@@ -32,8 +56,8 @@ export default function StoryCard({ memory, progress, total, chapter, onClose, o
       {memory && (
         <button type="button" className="card-close" aria-label="Close memory" onClick={onClose}>×</button>
       )}
-      <div className="card-note" aria-hidden="true">{chapter === 'yes' ? '♡' : '♪'}</div>
-      {chapter === 'letter' && <p>So I wanted to ask you properly...</p>}
+      <div className="card-note" aria-hidden="true">{chapter === 'yes' ? '♡' : memory ? '♪' : '✧'}</div>
+      {chapter === 'letter' && <p className="letter-intro">So I wanted to ask you properly...</p>}
       <h2 id="story-card-title" ref={heading} tabIndex={-1}>{memory?.title ?? titles[chapter]}</h2>
       {memory && (
         <>
@@ -41,12 +65,7 @@ export default function StoryCard({ memory, progress, total, chapter, onClose, o
           <p className="card-progress">{progress} of {total} memories discovered</p>
         </>
       )}
-      {chapter === 'box' && (
-        <>
-          <p>Inside this little melody, there was one last thing I wanted to tell you.</p>
-          <button className="gold-button" onClick={onLetter}>Open the Letter</button>
-        </>
-      )}
+      {chapter === 'box' && <MusicBoxMessage onLetter={onLetter} reducedMotion={reducedMotion} />}
       {chapter === 'letter' && (
         <div className="letter-actions">
           <button className="gold-button" onClick={() => onAnswer(true)}>Yes ❤️</button>
