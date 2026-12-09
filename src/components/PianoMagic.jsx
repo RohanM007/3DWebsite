@@ -4,7 +4,7 @@ import { CatmullRomCurve3, DoubleSide, MathUtils, Vector3 } from 'three'
 import LightRibbon from './LightRibbon'
 import { Keepsake, SoftLight } from './MagicDetails'
 import { heart, noRaycast, note, star } from './magicShapes'
-import { keepsakeRevealDuration, letterOpeningDuration } from '../magicTiming'
+import { keepsakeRevealDuration, letterOpeningDuration, noEndingTiming } from '../magicTiming'
 
 const { damp, lerp, smoothstep } = MathUtils
 const tau = Math.PI * 2
@@ -44,10 +44,13 @@ export function PianoMagic({ progress, chapter, reducedMotion, reading, letterRe
   const pulse = useRef(null)
   const lights = useRef(null)
   const flourishes = useRef(null)
+  const fallingNote = useRef(null)
+  const startledStars = useRef(null)
   const reveal = chapter !== 'piano' && chapter !== 'welcome'
   const celebration = chapter === 'yes'
   const opening = chapter === 'opening'
-  const opened = chapter === 'letter' || celebration || chapter === 'talk'
+  const declined = chapter === 'no'
+  const opened = chapter === 'letter' || celebration || chapter === 'talk' || declined
 
   function sampleSweep(fraction, point) {
     skySweep.getPoint(((fraction % 1) + 1) % 1, point)
@@ -78,6 +81,26 @@ export function PianoMagic({ progress, chapter, reducedMotion, reading, letterRe
     }
     timing.time += delta
     const t = timing.time
+    const beat = noEndingTiming.beat / 1000
+    const calmAt = noEndingTiming.settle / 1000
+    const pausedRibbons = declined && t < beat
+    const drift = declined ? 0.28 * smoothstep(t, beat, calmAt) : 1
+    const reaction = declined && !reducedMotion && t >= beat && t < calmAt
+    fallingNote.current.visible = reaction
+    startledStars.current.visible = reaction && t < beat + 0.28
+    if (reaction) {
+      const elapsed = t - beat
+      const fall = smoothstep(elapsed, 0.25, calmAt - beat)
+      const glyph = fallingNote.current
+      glyph.position.set(-0.95 + 0.15 * fall, 2.55 - fall * 1.05, 0.68)
+      glyph.quaternion.copy(camera.quaternion)
+      glyph.rotateZ(Math.sin(elapsed * 21) * 0.27 * (1 - fall) - fall * 0.35)
+      glyph.material.opacity = 0.86 * (1 - fall)
+      startledStars.current.children.forEach((spark) => {
+        spark.quaternion.copy(camera.quaternion)
+        spark.material.opacity = Math.sin(Math.PI * Math.min(1, elapsed / 0.28)) * 0.65
+      })
+    }
     openingTime.current = opened || (opening && reducedMotion) ? letterOpeningDuration / 1000 : opening ? t : 0
     const reach = smoothstep(openingTime.current, 0, 0.92)
     const settle = smoothstep(openingTime.current, 2.48, letterOpeningDuration / 1000)
@@ -90,7 +113,7 @@ export function PianoMagic({ progress, chapter, reducedMotion, reading, letterRe
     const lift = celebration && !reducedMotion ? smoothstep(t, 0.05, 2.4) * (1 - smoothstep(t, 3.1, 6.8)) : 0
     const expansion = opened ? 1 : opening ? reach + blooming * 0.5 : 0
     const height = 1.52 + 1.48 * rise
-    const sway = reducedMotion ? 0 : Math.sin(t * 1.25) * 0.045
+    const sway = reducedMotion || declined ? 0 : Math.sin(t * 1.25) * 0.045
 
     envelope.current.visible = reveal && boxTime >= 2.04
     if (envelope.current.visible) {
@@ -113,17 +136,19 @@ export function PianoMagic({ progress, chapter, reducedMotion, reading, letterRe
     const pulseStrength = reveal && pulseAge > 0 && pulseAge < 0.88 ? Math.sin(Math.PI * pulseAge / 0.88) * (1 - pulseAge) * 0.58 : 0
     setGlow(pulse.current, camera, -0.13, 1.67, 0.09, 0.3 + pulseAge * 2, pulseStrength)
     lights.current.position.set(-0.37, reveal ? height + 0.55 : 1.1, reveal ? 1.12 : 0.45)
-    const lighting = reveal ? 6 + flare * 13 + blooming * 5 + (celebration ? 3 + lift * 6 : 0)
+    const lighting = reveal ? (declined ? 4.6 : 6) + flare * 13 + blooming * 5 + (celebration ? 3 + lift * 6 : 0)
       : (progress >= 2 && chapter === 'piano' ? 4 + (reducedMotion ? 0 : Math.sin(t * 0.72) * 1.35) : 0)
     lights.current.intensity = reducedMotion ? lighting : damp(lights.current.intensity, lighting, 3.2, delta)
 
     ribbons.forEach((ribbon, index) => {
+      if (pausedRibbons && !reducedMotion) return
       const frame = ribbon.current
       const enabled = chapter === 'piano' ? progress >= index + 1 : reveal
-      const target = enabled ? (index ? 0.58 : 0.89) * (reducedMotion ? 0.68 : 1) * (reading ? 0.69 : 1) : 0
+      const target = enabled ? (index ? 0.58 : 0.89) * (reducedMotion ? 0.68 : 1) *
+        (reading ? 0.69 : 1) * (declined ? 0.63 : 1) : 0
       const accelerate = reveal ? smoothstep(boxTime, 0.23, 2.1) * (1 - smoothstep(boxTime, 2.16, 3.54)) : 0
       const speed = (index ? 0.068 : 0.086) + accelerate * 0.34 + lift * 0.11
-      if (!reducedMotion && enabled) frame.head += speed * delta
+      if (!reducedMotion && enabled) frame.head += speed * delta * drift
       frame.strength = reducedMotion ? target : damp(frame.strength, target, 2.2, delta)
       frame.gather = drawIn
       frame.frame = reducedMotion ? expansion : damp(frame.frame, expansion, 1.68, delta)
@@ -141,7 +166,7 @@ export function PianoMagic({ progress, chapter, reducedMotion, reading, letterRe
     wide.scale = (narrow ? 0.78 : 1) + blooming * 0.13
     wide.rise = blooming * 0.6
     wide.span = narrow ? 0.37 : 0.53
-    if (!reducedMotion) wide.head += (0.039 + blooming * 0.073) * delta
+    if (!reducedMotion) wide.head += (0.039 + blooming * 0.073) * delta * drift
 
     flourishes.current.children.forEach((glyph, index) => {
       const interval = reducedMotion ? 0.57 : (t * 0.31 + index * 0.32) % 1
@@ -170,6 +195,18 @@ export function PianoMagic({ progress, chapter, reducedMotion, reading, letterRe
       <SoftLight glowRef={pulse} color="#f9ce91" ring />
       <Keepsake envelopeRef={envelope} openingTime={openingTime} interactive={letterReady}
         focused={letterFocused} onOpen={onOpenLetter} reducedMotion={reducedMotion} />
+      <mesh ref={fallingNote} visible={false} scale={0.64} raycast={noRaycast}>
+        <shapeGeometry args={[note]} />
+        <meshBasicMaterial color="#f5bc78" transparent depthWrite={false} side={DoubleSide} />
+      </mesh>
+      <group ref={startledStars} visible={false}>
+        {[[-1.38, 2.72, 0.69], [-0.57, 2.66, 0.69]].map((position) => (
+          <mesh key={position[0]} position={position} scale={0.24} raycast={noRaycast}>
+            <shapeGeometry args={[star]} />
+            <meshBasicMaterial color="#ffefc9" transparent depthWrite={false} side={DoubleSide} />
+          </mesh>
+        ))}
+      </group>
       <group ref={flourishes}>
         {flourishSlots.map((index) => (
           <mesh key={index} visible={false} raycast={noRaycast}>

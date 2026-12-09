@@ -1,4 +1,32 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { noEndingTiming } from '../magicTiming'
+
+function NoEnding({ reducedMotion, onReplay }) {
+  const [step, setStep] = useState(reducedMotion ? 3 : 0)
+  const panel = useRef(null)
+  const visibleStep = reducedMotion ? 3 : step
+
+  useEffect(() => {
+    panel.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    const timers = [noEndingTiming.beat, noEndingTiming.settle, noEndingTiming.finish]
+      .map((delay, index) => window.setTimeout(() => setStep((current) => Math.max(current, index + 1)), delay))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
+
+  return (
+    <section className="story-card story-card--no" ref={panel} tabIndex={-1} aria-label="No ending">
+      <div aria-live="polite">
+        <h2 data-awaiting={visibleStep < 1} aria-hidden={visibleStep < 1}>Wait... that wasn't in the sheet music. 😭🎹</h2>
+        <p data-awaiting={visibleStep < 2} aria-hidden={visibleStep < 2}>It's okay. Even the best melodies don't always end the way we expect. ❤️</p>
+        <p data-awaiting={visibleStep < 3} aria-hidden={visibleStep < 3}>Thank you for being part of my story. No matter what, I'm glad our paths crossed.</p>
+      </div>
+      <button type="button" data-awaiting={visibleStep < 3} disabled={visibleStep < 3} onClick={onReplay}>Replay Our Melody</button>
+    </section>
+  )
+}
 
 function MusicBoxMessage({ ready, onLetter, onSkip, onLetterFocus }) {
   return (
@@ -15,7 +43,7 @@ function MusicBoxMessage({ ready, onLetter, onSkip, onLetterFocus }) {
   )
 }
 
-export default function StoryCard({ memory, progress, total, chapter, letterReady, onLetterFocus, onClose, onLetter, onSkip, onAnswer, onReplay }) {
+export default function StoryCard({ memory, progress, total, chapter, letterReady, reducedMotion, onLetterFocus, onClose, onLetter, onSkip, onAnswer, onReplay }) {
   const heading = useRef(null)
   const panel = useRef(null)
   const card = memory?.id ?? chapter
@@ -26,6 +54,7 @@ export default function StoryCard({ memory, progress, total, chapter, letterRead
   }, [card])
 
   if (chapter === 'welcome' || (chapter === 'piano' && !memory)) return null
+  if (chapter === 'no') return <NoEnding reducedMotion={reducedMotion} onReplay={onReplay} />
 
   const titles = {
     box: 'The Music Box',
@@ -61,8 +90,9 @@ export default function StoryCard({ memory, progress, total, chapter, letterRead
       {chapter === 'opening' && <button className="skip-reveal" onClick={onSkip}>Skip to the question</button>}
       {chapter === 'letter' && (
         <div className="letter-actions">
-          <button className="gold-button" onClick={() => onAnswer(true)}>Yes ❤️</button>
-          <button onClick={() => onAnswer(false)}>Let's talk about it 💕</button>
+          <button type="button" className="gold-button" onClick={() => onAnswer('yes')}>Yes ❤️</button>
+          <button type="button" onClick={() => onAnswer('no')}>No</button>
+          <button type="button" onClick={() => onAnswer('talk')}>Let's talk about it 💕</button>
         </div>
       )}
       {chapter === 'yes' && <p>And this is only the beginning. ❤️</p>}

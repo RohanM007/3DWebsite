@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useCursor } from '@react-three/drei'
+import { MathUtils } from 'three'
 import { memories } from '../memories'
 import KeyMagic from './KeyMagic'
 
@@ -9,12 +10,12 @@ import KeyMagic from './KeyMagic'
 const keyTop = 1.879
 const keyFront = 0.726
 
-function MemoryKey({ memory, onSelect, strike }) {
+function MemoryKey({ memory, onSelect, strike, dimmed, reducedMotion }) {
   const [hover, setHover] = useState(false)
   const surface = useRef(null)
   const elapsed = useRef(0)
   const lastStrike = useRef(null)
-  useCursor(hover)
+  useCursor(Boolean(onSelect) && hover)
 
   useFrame((_, delta) => {
     if (lastStrike.current !== strike) {
@@ -22,7 +23,8 @@ function MemoryKey({ memory, onSelect, strike }) {
       elapsed.current = strike ? 0.65 : 0
     }
     elapsed.current = Math.max(0, elapsed.current - delta)
-    surface.current.opacity = Math.max(hover ? 0.94 : 0.66, elapsed.current / 0.65)
+    const opacity = dimmed ? 0.43 : Math.max(onSelect && hover ? 0.94 : 0.66, elapsed.current / 0.65)
+    surface.current.opacity = reducedMotion ? opacity : MathUtils.damp(surface.current.opacity, opacity, 9, delta)
   })
 
   return (
@@ -46,13 +48,13 @@ function MemoryKey({ memory, onSelect, strike }) {
       </mesh>
       <mesh position={[0, 0.001, 0.036]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
         <circleGeometry args={[0.019, 12]} />
-        <meshBasicMaterial color="#ffe7a2" toneMapped={false} />
+        <meshBasicMaterial color={dimmed ? '#c6a568' : '#ffe7a2'} toneMapped={false} />
       </mesh>
     </group>
   )
 }
 
-export default function MemoryKeys({ onSelect, strike, reducedMotion }) {
+export default function MemoryKeys({ onSelect, strike, reducedMotion, dimmed }) {
   const selected = memories.find(({ id }) => id === strike?.id)
 
   return (
@@ -62,6 +64,8 @@ export default function MemoryKeys({ onSelect, strike, reducedMotion }) {
           key={memory.id}
           memory={memory}
           onSelect={onSelect}
+          dimmed={dimmed}
+          reducedMotion={reducedMotion}
           strike={selected === memory ? strike : null}
         />
       ))}

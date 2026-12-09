@@ -114,10 +114,10 @@ export default function PianoScene({ progress, chapter, strike, reducedMotion, o
         <Constellations progress={progress} chapter={chapter} reading={reading} reducedMotion={reducedMotion} />
 
         <Suspense fallback={null}>
-          <Piano onReady={setReady} onSelect={onSelect} strike={strike} reducedMotion={reducedMotion} />
+          <Piano onReady={setReady} onSelect={onSelect} strike={strike} reducedMotion={reducedMotion} dimKeys={chapter === 'no'} />
           <ContactShadows position={[0, -2.287, 0]} resolution={256} scale={6.7} far={4.7} blur={2.8} opacity={0.6} frames={1} />
           <PianoStage progress={progress} reveal={reveal} celebration={celebration}
-            letterOpened={chapter === 'opening' || chapter === 'letter' || chapter === 'talk'} reducedMotion={reducedMotion} />
+            letterOpened={chapter === 'opening' || chapter === 'letter' || chapter === 'talk' || chapter === 'no'} reducedMotion={reducedMotion} />
         </Suspense>
         <PianoMagic progress={progress} chapter={chapter} reducedMotion={reducedMotion} reading={reading}
           letterReady={letterReady} letterFocused={letterFocused} onOpenLetter={onOpenLetter} />

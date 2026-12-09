@@ -1,4 +1,25 @@
-# React + Vite
+# The Melody I Found in You
+
+An interactive React Three Fiber story with four piano memories, a magical keepsake, and a proposal.
+
+## Soundtrack
+
+The interactive Web Audio controller uses nine edited Moonlight Sonata clips. The full Bernd Krueger source recording is included. See the [soundtrack asset guide](public/audio/moonlight/README.md) for the filenames, musical handoffs and attribution.
+
+When an edited clip is missing, the controller uses the included full recording for the rest of the run. It plays continuously through the memories and proposal and fades out after either answer. The custom cues and endings require the edited clips.
+
+## Development
+
+```sh
+npm install
+npm run dev
+npm run lint
+npm run build
+```
+
+Vite's `BASE_URL` is used for soundtrack files so the same build works from a GitHub Pages subpath when `base` is set in `vite.config.js` or by the deployment environment.
+
+## Vite notes
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

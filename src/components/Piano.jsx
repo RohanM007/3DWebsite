@@ -3,8 +3,10 @@ import { useEffect, useMemo } from 'react'
 import { useGLTF, Center } from '@react-three/drei'
 import MemoryKeys from './MemoryKeys'
 
-export default function Piano({ onReady, onSelect, strike, reducedMotion }) {
-  const { scene } = useGLTF('/models/grand-piano.glb')
+const pianoModel = `${import.meta.env.BASE_URL}models/grand-piano.glb`
+
+export default function Piano({ onReady, onSelect, strike, reducedMotion, dimKeys }) {
+  const { scene } = useGLTF(pianoModel)
 
   useEffect(() => {
     onReady(true)
@@ -46,9 +48,9 @@ export default function Piano({ onReady, onSelect, strike, reducedMotion }) {
   return (
     <Center>
       <primitive object={piano} />
-      <MemoryKeys onSelect={onSelect} strike={strike} reducedMotion={reducedMotion} />
+      <MemoryKeys onSelect={onSelect} strike={strike} reducedMotion={reducedMotion} dimmed={dimKeys} />
     </Center>
   )
 }
 
-useGLTF.preload('/models/grand-piano.glb')
+useGLTF.preload(pianoModel)
