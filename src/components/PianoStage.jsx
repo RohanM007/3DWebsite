@@ -30,17 +30,21 @@ const glowFragment = `
   }
 `
 
-export function PianoStage({ progress, reveal, celebration, reducedMotion }) {
+export function PianoStage({ progress, reveal, celebration, letterOpened, reducedMotion }) {
   const halo = useRef(null)
   const sweep = useRef(0)
+  const previousCue = useRef(0)
   const glow = useMemo(() => ({ tint: { value: new Color('#efac64') }, strength: { value: 0.38 }, wave: { value: 0 } }), [])
-  const target = celebration ? 0.64 : reveal ? 0.49 : 0.3 + progress * 0.045
+  const target = celebration ? 0.64 : letterOpened ? 0.59 : reveal ? 0.49 : 0.3 + progress * 0.045
 
   useFrame(({ clock }, delta) => {
     const shimmer = reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.15) * 0.035
     const { strength, wave } = halo.current.uniforms
     strength.value = reducedMotion ? target : strength.value + (target + shimmer - strength.value) * Math.min(delta * 3, 1)
-    sweep.current = celebration && !reducedMotion ? Math.min(1, sweep.current + delta * 0.52) : 0
+    const cue = celebration ? 2 : letterOpened ? 1 : 0
+    if (previousCue.current !== cue) sweep.current = 0
+    previousCue.current = cue
+    sweep.current = cue && !reducedMotion ? Math.min(1, sweep.current + delta * 0.52) : 0
     wave.value = sweep.current * (2 - sweep.current)
   })
 

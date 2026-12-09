@@ -3,7 +3,7 @@ import PianoScene from './components/PianoScene'
 import StoryCard from './components/StoryCard'
 import { memories } from './memories'
 import { playNotes } from './pianoAudio'
-import { memoryEntranceDelay } from './magicTiming'
+import { keepsakeRevealDuration, letterOpeningDuration, memoryEntranceDelay } from './magicTiming'
 import './App.css'
 
 const progressKey = 'melody-discovered-memories'
@@ -32,6 +32,8 @@ function App() {
   const [memory, setMemory] = useState(null)
   const [strike, setStrike] = useState(null)
   const [chapter, setChapter] = useState('welcome')
+  const [boxArrived, setBoxArrived] = useState(false)
+  const [letterFocused, setLetterFocused] = useState(false)
   const [systemReducedMotion, setSystemReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [motionPreference, setMotionPreference] = useState(readMotionPreference)
   const reducedMotion = motionPreference === null ? systemReducedMotion : motionPreference === 'reduced'
@@ -41,6 +43,18 @@ function App() {
   const memoryTimer = useRef(null)
 
   useEffect(() => () => window.clearTimeout(memoryTimer.current), [])
+
+  useEffect(() => {
+    if (chapter !== 'box') return
+    const timer = window.setTimeout(() => setBoxArrived(true), keepsakeRevealDuration)
+    return () => window.clearTimeout(timer)
+  }, [chapter])
+
+  useEffect(() => {
+    if (chapter !== 'opening') return
+    const timer = window.setTimeout(() => setChapter('letter'), reducedMotion ? 0 : letterOpeningDuration)
+    return () => window.clearTimeout(timer)
+  }, [chapter, reducedMotion])
 
   useEffect(() => {
     try {
@@ -95,7 +109,21 @@ function App() {
     window.clearTimeout(memoryTimer.current)
     setMemory(null)
     setStrike(null)
+    setBoxArrived(false)
+    setLetterFocused(false)
     setChapter('box')
+  }
+
+  const letterReady = boxArrived || reducedMotion
+
+  function openLetter() {
+    setLetterFocused(false)
+    setChapter((current) => current === 'box' ? (reducedMotion ? 'letter' : 'opening') : current)
+  }
+
+  function skipToLetter() {
+    setLetterFocused(false)
+    setChapter((current) => current === 'box' || current === 'opening' ? 'letter' : current)
   }
 
   function answer(accepted) {
@@ -108,6 +136,7 @@ function App() {
     setDiscovered([])
     setStrike(null)
     setMemory(null)
+    setLetterFocused(false)
     setChapter('welcome')
     requestAnimationFrame(() => beginButton.current?.focus())
   }
@@ -115,7 +144,9 @@ function App() {
   const unlocked = discovered.length === memories.length
 
   return (
-    <main className="app" data-chapter={chapter} data-motion={reducedMotion ? 'reduced' : 'full'}>
+    <main className="app" data-chapter={chapter} data-motion={reducedMotion ? 'reduced' : 'full'}
+      data-reading={Boolean(memory)} data-progress={discovered.length}>
+      <div className="world-sky" aria-hidden="true" />
       <button className="motion-control" type="button" onClick={toggleMotion}>
         {reducedMotion ? 'Play animations' : 'Reduce motion'}
       </button>
@@ -136,6 +167,10 @@ function App() {
           chapter={chapter}
           strike={strike}
           reducedMotion={reducedMotion}
+          reading={Boolean(memory)}
+          letterReady={chapter === 'box' && letterReady}
+          letterFocused={chapter === 'box' && letterFocused}
+          onOpenLetter={openLetter}
           onSelect={chapter === 'piano' ? selectMemory : undefined}
         />
         <StoryCard
@@ -143,9 +178,11 @@ function App() {
           progress={discovered.length}
           total={memories.length}
           chapter={chapter}
-          reducedMotion={reducedMotion}
+          letterReady={letterReady}
+          onLetterFocus={setLetterFocused}
           onClose={closeMemory}
-          onLetter={() => setChapter('letter')}
+          onLetter={openLetter}
+          onSkip={skipToLetter}
           onAnswer={answer}
           onReplay={replay}
         />

@@ -1,30 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
-import { keepsakeRevealDuration } from '../magicTiming'
+import { useEffect, useRef } from 'react'
 
-function MusicBoxMessage({ onLetter, reducedMotion }) {
-  const [arrived, setArrived] = useState(false)
-
-  useEffect(() => {
-    if (reducedMotion) return
-    const timer = window.setTimeout(() => setArrived(true), keepsakeRevealDuration)
-    return () => window.clearTimeout(timer)
-  }, [reducedMotion])
-
-  const ready = arrived || reducedMotion
-
+function MusicBoxMessage({ ready, onLetter, onSkip, onLetterFocus }) {
   return (
     <>
       <p className="keepsake-message" aria-live="polite">
         {ready && <span>Inside this little melody, there was one last thing I wanted to tell you.</span>}
       </p>
-      <button className={ready ? 'gold-button' : 'skip-reveal'} onClick={onLetter}>
+      {ready && <p className="letter-hint">Tap the letter to open it.</p>}
+      <button className={ready ? 'gold-button' : 'skip-reveal'} onClick={ready ? onLetter : onSkip}
+        onFocus={() => onLetterFocus(true)} onBlur={() => onLetterFocus(false)}>
         {ready ? 'Open the Letter' : 'Skip to the Letter'}
       </button>
     </>
   )
 }
 
-export default function StoryCard({ memory, progress, total, chapter, reducedMotion, onClose, onLetter, onAnswer, onReplay }) {
+export default function StoryCard({ memory, progress, total, chapter, letterReady, onLetterFocus, onClose, onLetter, onSkip, onAnswer, onReplay }) {
   const heading = useRef(null)
   const panel = useRef(null)
   const card = memory?.id ?? chapter
@@ -38,6 +29,7 @@ export default function StoryCard({ memory, progress, total, chapter, reducedMot
 
   const titles = {
     box: 'The Music Box',
+    opening: 'Opening the letter…',
     letter: 'Will you be my girlfriend? ❤️',
     yes: 'Then this is where our song begins.',
     talk: 'Of course. There’s no rush.',
@@ -65,7 +57,8 @@ export default function StoryCard({ memory, progress, total, chapter, reducedMot
           <p className="card-progress">{progress} of {total} memories discovered</p>
         </>
       )}
-      {chapter === 'box' && <MusicBoxMessage onLetter={onLetter} reducedMotion={reducedMotion} />}
+      {chapter === 'box' && <MusicBoxMessage ready={letterReady} onLetter={onLetter} onSkip={onSkip} onLetterFocus={onLetterFocus} />}
+      {chapter === 'opening' && <button className="skip-reveal" onClick={onSkip}>Skip to the question</button>}
       {chapter === 'letter' && (
         <div className="letter-actions">
           <button className="gold-button" onClick={() => onAnswer(true)}>Yes ❤️</button>

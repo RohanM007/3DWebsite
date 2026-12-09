@@ -6,12 +6,86 @@
   --serif: Georgia, 'Times New Roman', serif;
   display: flex;
   position: relative;
+  isolation: isolate;
   flex-direction: column;
   justify-content: center;
   min-height: 100svh;
   overflow: clip;
   text-align: center;
   background: radial-gradient(ellipse at 50% 48%, #211c39 0%, var(--midnight) 66%);
+}
+
+.world-sky {
+  --arc-light: 0.12;
+  --arc-scale: 0.86;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(163deg, #101229 4%, #15142d80 42%, #24183680 69%, #101122 94%);
+  transition: opacity 850ms ease;
+}
+
+.world-sky::before,
+.world-sky::after {
+  content: '';
+  position: absolute;
+  inset: -15%;
+}
+
+.world-sky::before {
+  background:
+    radial-gradient(ellipse at 23% 28%, #67528f32, transparent 29%),
+    radial-gradient(ellipse at 68% 65%, #48348754, transparent 33%),
+    radial-gradient(ellipse at 84% 24%, #35528a38, transparent 31%),
+    radial-gradient(ellipse at 18% 79%, #9e68762a, transparent 25%);
+  animation: cloud-drift 24s ease-in-out infinite alternate;
+}
+
+.world-sky::after {
+  inset: -12% -19% -5%;
+  opacity: var(--arc-light);
+  scale: var(--arc-scale);
+  transform-origin: 50% 58%;
+  background:
+    radial-gradient(ellipse at 41% 107%, transparent 46%, #7461cb1f 50%, #ad89e94b 54%, #cbb0fa6b 57%, #9f81dd3a 61%, transparent 69%),
+    radial-gradient(ellipse at 42% 111%, transparent 45%, #d59b7024 51%, #ffd9a461 55%, #f8c98c35 58%, transparent 64%);
+  mask-image: linear-gradient(92deg, transparent 5%, #000 27%, #000 70%, transparent 96%);
+  animation: aurora-drift 20s ease-in-out infinite alternate;
+  transition: opacity 1.2s ease, scale 1.6s ease;
+}
+
+.app[data-progress='1'] .world-sky { --arc-light: 0.30; --arc-scale: 0.94; }
+.app[data-progress='2'] .world-sky { --arc-light: 0.46; --arc-scale: 1.01; }
+.app[data-progress='3'] .world-sky { --arc-light: 0.64; --arc-scale: 1.09; }
+.app[data-progress='4'] .world-sky { --arc-light: 0.99; --arc-scale: 1.18; }
+.app[data-reading='true'] .world-sky { opacity: 0.76; }
+.app[data-chapter='box'] .world-sky { opacity: 0.63; }
+.app:is([data-chapter='opening'], [data-chapter='letter'], [data-chapter='yes'], [data-chapter='talk']) .world-sky {
+  --arc-light: 0.63;
+  --arc-scale: 1.12;
+  background-color: #2c1a37;
+}
+
+.app[data-chapter='opening'][data-motion='full'] .world-sky {
+  animation: sky-reveal 2.85s ease-in-out both;
+}
+
+@keyframes cloud-drift {
+  from { transform: translate3d(-3%, -1.2%, 0) scale(1); }
+  to { transform: translate3d(3.2%, 2.1%, 0) scale(1.12); }
+}
+
+@keyframes aurora-drift {
+  from { transform: translate3d(-3%, 2.5%, 0) rotate(-13deg); }
+  to { transform: translate3d(3%, -2.1%, 0) rotate(-7deg); }
+}
+
+@keyframes sky-reveal {
+  0% { opacity: 0.63; }
+  36%, 50% { opacity: 1; background-color: #624258; }
+  100% { opacity: 1; background-color: #2c1a37; }
 }
 
 .intro {
@@ -77,7 +151,7 @@
   background: radial-gradient(ellipse at 50% 56%, #94604760, #43285736 45%, transparent 72%);
 }
 
-.app:is([data-chapter='box'], [data-chapter='letter'], [data-chapter='talk']) {
+.app:is([data-chapter='box'], [data-chapter='opening'], [data-chapter='letter'], [data-chapter='talk']) {
   background: radial-gradient(ellipse at 50% 55%, #1c162e, #0a0b18 70%);
 }
 
@@ -292,6 +366,7 @@
 .story-card .letter-intro { color: #ecd6b4; margin-top: 0.55rem; }
 
 .story-card .keepsake-message { min-height: 3em; }
+.story-card .letter-hint { margin-top: 0.5rem; font: 400 0.77rem/1.45 system-ui, sans-serif; color: #e6c597; }
 .keepsake-message span { display: inline-block; animation: story-arrive 600ms ease-out both; }
 .app .skip-reveal { color: var(--lavender); background: #1d18346b; }
 
@@ -370,10 +445,16 @@
   }
 
   .letter-actions > button { flex: 1 1 8rem; }
+  .world-sky::after { inset-inline: -50%; }
 }
 
 .app[data-motion='reduced'] :is(button, .piano-scene, .controls-tray, .story-card, .keepsake-message span, .story-card--letter h2),
-.app[data-motion='reduced'] .piano-scene::before {
+.app[data-motion='reduced'] .piano-scene::before,
+.app[data-motion='reduced'] .world-sky,
+.app[data-motion='reduced'] .world-sky::before,
+.app[data-motion='reduced'] .world-sky::after {
   animation: none;
   transition: none;
 }
+
+.app[data-motion='reduced'] .world-sky::after { transform: rotate(-10deg); }

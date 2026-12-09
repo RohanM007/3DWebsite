@@ -6,6 +6,7 @@ import { MathUtils, Vector3 } from 'three'
 import Piano from './Piano'
 import { PianoMagic } from './PianoMagic'
 import { PianoStage, PianoStars } from './PianoStage'
+import Constellations from './Constellations'
 
 const openingPose = [-3.3, 9.2, 8.5]
 const openingTarget = [0, -0.46, 0]
@@ -29,21 +30,36 @@ function SceneUnavailable() {
 
 function PianoCamera({ reveal, welcome, reducedMotion }) {
   const aim = useRef(openingTarget[1])
+  const controls = useRef(null)
   const { width, height } = useThree((state) => state.size)
   const aspect = width > 0 && height > 0 ? width / height : 1
   const fovForNarrowScreens = 2 * Math.atan(0.337 / aspect) * 180 / Math.PI
 
   useFrame(({ camera }, delta) => {
-    if (!welcome && !reveal) return
-    const distance = reveal ? (aspect < 1 ? 0.96 : 0.93) : 1
+    const exploring = !welcome && !reveal
+    const compact = aspect < 1.12
     const blend = reducedMotion ? 1 : MathUtils.damp(0, 1, 3.8, delta)
+    const zoom = exploring ? (compact ? 1.13 : 1.18) : 1
+    const height = exploring ? -0.76 : reveal ? -0.64 : openingTarget[1]
+    aim.current = MathUtils.lerp(aim.current, height, blend)
+
+    if (Math.abs(camera.zoom - zoom) > 0.0001) {
+      camera.zoom = MathUtils.lerp(camera.zoom, zoom, blend)
+      camera.updateProjectionMatrix()
+    }
+    if (exploring) {
+      if (controls.current) controls.current.target.y = aim.current
+      return
+    }
+
+    const distance = reveal ? (compact ? 1.025 : 1.045) : 1
     cameraDestination.fromArray(openingPose).multiplyScalar(distance)
     camera.position.lerp(cameraDestination, blend)
-    aim.current = MathUtils.lerp(aim.current, reveal ? -0.75 : openingTarget[1], blend)
     camera.lookAt(0, aim.current, 0)
-  })
+  }, -2)
 
   return (
+    <>
     <PerspectiveCamera
       makeDefault
       position={openingPose}
@@ -51,10 +67,21 @@ function PianoCamera({ reveal, welcome, reducedMotion }) {
       near={0.1}
       far={150}
     />
+    <OrbitControls
+      ref={controls}
+      enabled={!welcome && !reveal}
+      target={openingTarget}
+      enableDamping={!reducedMotion}
+      enablePan={false}
+      minDistance={6}
+      maxDistance={19}
+      maxPolarAngle={Math.PI / 2}
+    />
+    </>
   )
 }
 
-export default function PianoScene({ progress, chapter, strike, reducedMotion, onSelect }) {
+export default function PianoScene({ progress, chapter, strike, reducedMotion, onSelect, reading, letterReady, letterFocused, onOpenLetter }) {
   const [ready, setReady] = useState(false)
   const welcome = chapter === 'welcome'
   const reveal = !welcome && chapter !== 'piano'
@@ -84,23 +111,17 @@ export default function PianoScene({ progress, chapter, strike, reducedMotion, o
         </Environment>
 
         <PianoStars progress={progress} reveal={reveal} celebration={celebration} reducedMotion={reducedMotion} />
+        <Constellations progress={progress} chapter={chapter} reading={reading} reducedMotion={reducedMotion} />
 
         <Suspense fallback={null}>
           <Piano onReady={setReady} onSelect={onSelect} strike={strike} reducedMotion={reducedMotion} />
           <ContactShadows position={[0, -2.287, 0]} resolution={256} scale={6.7} far={4.7} blur={2.8} opacity={0.6} frames={1} />
-          <PianoStage progress={progress} reveal={reveal} celebration={celebration} reducedMotion={reducedMotion} />
+          <PianoStage progress={progress} reveal={reveal} celebration={celebration}
+            letterOpened={chapter === 'opening' || chapter === 'letter' || chapter === 'talk'} reducedMotion={reducedMotion} />
         </Suspense>
-        <PianoMagic progress={progress} chapter={chapter} reducedMotion={reducedMotion} />
+        <PianoMagic progress={progress} chapter={chapter} reducedMotion={reducedMotion} reading={reading}
+          letterReady={letterReady} letterFocused={letterFocused} onOpenLetter={onOpenLetter} />
 
-        <OrbitControls
-          enabled={chapter === 'piano'}
-          target={openingTarget}
-          enableDamping={!reducedMotion}
-          enablePan={false}
-          minDistance={6}
-          maxDistance={19}
-          maxPolarAngle={Math.PI / 2}
-        />
       </Canvas>
       {!ready && <p className="scene-loading" role="status">Tuning the piano…</p>}
       </SceneBoundary>
